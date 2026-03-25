@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>车辆大招能量计算器</title>
+    <style>
+        :root {
+            --p: #ff6b9d;
+            --p2: #ff8fab;
+            --p-light: #ffe4ed;
+            --bg: #fff5f8;
+            --card: #fff;
+            --text: #4a4a4a;
+            --text-light: #666;
+            --border: #ffd6e3;
+        }
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+        html {
+            font-size: 14px;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(180deg, #fff8fa 0%, #ffeef3 100%);
+            min-height: 100vh;
+            padding: 12px;
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+        }
+        .container { 
+            max-width: 1000px; 
+            margin: 0 auto; 
+        }
+        
+        /* 头部 */
+        header { 
+            text-align: center; 
+            margin-bottom: 16px;
+            padding-top: 4px;
+        }
+        h1 { 
+            font-size: 1.2rem; 
+            color: #d44c6f; 
+            font-weight: 700;
+        }
+        .subtitle { 
+            font-size: 0.65rem; 
+            color: #b27c8c; 
+            margin-top: 2px;
+        }
+        
+        /* 模式切换 */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+            background: var(--card);
+            padding: 4px;
+            border-radius: 50px;
+            box-shadow: 0 2px 8px rgba(255,107,157,0.08);
+            border: 1px solid var(--border);
+            position: relative;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .tab {
+            flex: 1;
+            padding: 8px 14px;
+            border: none;
+            background: transparent;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            color: #888;
+            cursor: pointer;
+            transition: color 0.3s ease;
+            font-weight: 500;
+            position: relative;
+            z-index: 1;
+        }
+        .tab.active {
+            color: #fff;
+        }
+        .tab-indicator {
+            position: absolute;
+            height: calc(100% - 8px);
+            top: 4px;
+            left: 4px;
+            background: linear-gradient(135deg, var(--p), var(--p2));
+            border-radius: 40px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(255,107,157,0.3);
+            z-index: 0;
+        }
+        
+        /* 卡片 */
+        .card {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+            border: 1px solid var(--border);
+            transition: all 0.25s ease;
+        }
+        .card:hover {
+            box-shadow: 0 4px 12px rgba(255,107,157,0.08);
+        }
+        .card-title {
+            font-size: 0.75rem;
+            color: var(--p);
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        /* 排位模式 - 横屏左右布局 */
+        .rank-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        @media (max-width: 700px) {
+            .rank-layout { grid-template-columns: 1fr; }
+        }
+        
+        /* 输入 */
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        @media (max-width: 500px) {
+            .grid-3 { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        .input-wrap label {
+            display: block;
+            font-size: 0.65rem;
+            color: #999;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+        .input-wrap input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1.5px solid #f0d0d8;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        .input-wrap input:focus {
+            border-color: var(--p);
+            box-shadow: 0 0 0 3px rgba(255,107,157,0.08);
+        }
+        
+        /* 复选框 */
+        .checks {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .check {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            background: var(--bg);
+            border-radius: 16px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1.5px solid transparent;
+            color: var(--text-light);
+        }
+        .check:has(input:checked) {
+            background: var(--p-light);
+            border-color: var(--p);
+            color: var(--p);
+            font-weight: 500;
+        }
+        .check input { 
+            accent-color: var(--p); 
+            width: 14px;
+            height: 14px;
+        }
+        
+        /* 单选组 */
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .radio {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s ease;
+            border: 1.5px solid transparent;
+            background: var(--bg);
+            color: var(--text-light);
+        }
+        .radio:hover {
+            background: var(--p-light);
+        }
+        .radio.active {
+            border-color: var(--p);
+            background: #fff0f5;
+            color: var(--text);
+            font-weight: 500;
+        }
+        .radio input { 
+            position: absolute;
+            opacity: 0;
+        }
+        .radio::before {
+            content: '';
+            width: 18px;
+            height: 18px;
+            border: 2px solid #ddd;
+            border-radius: 50%;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+            background: #fff;
+        }
+        .radio.active::before {
+            border-color: var(--p);
+            border-width: 5px;
+        }
+        
+        /* 氮气选择 */
+        .nitro-select {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 10px 0;
+        }
+        .nitro-opt {
+            padding: 12px 6px;
+            text-align: center;
+            background: var(--bg);
+            border-radius: 12px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .nitro-opt:hover {
+            background: var(--p-light);
+        }
+        .nitro-opt.active {
+            border-color: var(--p);
+            background: #fff0f5;
+        }
+        .nitro-opt .name { 
+            font-size: 0.75rem; 
+            font-weight: 600; 
+            color: var(--text-light);
+        }
+        .nitro-opt.active .name {
+            color: var(--p);
+        }
+        .nitro-opt .ratio { 
+            font-size: 0.6rem; 
+            color: #999; 
+            margin: 2px 0; 
+        }
+        .nitro-opt .val { 
+            font-size: 1rem; 
+            font-weight: 700; 
+            color: var(--p);
+        }
+        
+        /* 按钮 */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .btn {
+            flex: 1;
+            padding: 11px;
+            border: none;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--p), var(--p2));
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(255,107,157,0.25);
+        }
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--p);
+            border: 1.5px solid var(--border);
+        }
+        .btn-secondary:active {
+            transform: scale(0.98);
+        }
+        
+        /* 结果 */
+        .result {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border);
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .result.show { display: block; }
+        
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        @media (max-width: 600px) {
+            .result-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        .result-item {
+            text-align: center;
+            padding: 12px 6px;
+            background: var(--bg);
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+        .result-item.main {
+            background: linear-gradient(135deg, var(--p), var(--p2));
+            color: #fff;
+        }
+        .result-item .num {
+            font-size: 1.4rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .result-item .label {
+            font-size: 0.65rem;
+            margin-top: 4px;
+            opacity: 0.9;
+        }
+        
+        /* 表格 */
+        table {
+            width: 100%;
+            font-size: 0.75rem;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 10px;
+        }
+        th {
+            color: var(--p);
+            font-weight: 600;
+            padding: 10px 4px;
+            border-bottom: 2px solid var(--border);
+            font-size: 0.7rem;
+        }
+        td {
+            padding: 8px 4px;
+            text-align: center;
+            border-bottom: 1px solid #f0e0e5;
+        }
+        .highlight { 
+            color: var(--p); 
+            font-weight: 700;
+        }
+        
+        /* 历史面板 */
+        .history-btn {
+            position: fixed;
+            right: 12px;
+            bottom: 12px;
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--p), var(--p2));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(255,107,157,0.35);
+            z-index: 100;
+            border: none;
+            transition: all 0.25s ease;
+        }
+        .history-btn:active {
+            transform: scale(0.95);
+        }
+        .history-panel {
+            position: fixed;
+            right: -300px;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: rgba(255,255,255,0.98);
+            backdrop-filter: blur(10px);
+            box-shadow: -4px 0 20px rgba(0,0,0,0.08);
+            z-index: 99;
+            transition: right 0.3s ease;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .history-panel.open { right: 0; }
+        .history-item {
+            padding: 12px;
+            background: var(--bg);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+        .history-item:hover {
+            border-color: var(--p);
+            background: var(--p-light);
+        }
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0);
+            z-index: 98;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+        .overlay.show { 
+            visibility: visible;
+            background: rgba(0,0,0,0.25);
+        }
+        
+        /* 模式切换 */
+        .mode-content { 
+            display: none;
+        }
+        .mode-content.active { 
+            display: block;
+            animation: fadeIn 0.25s ease;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>大招能量计算器</h1>
+        <div class="subtitle">寒小屿 · QQ3892890744</div>
+    </header>
+    
+    <div class="tabs">
+        <div class="tab-indicator" id="indicator"></div>
+        <button class="tab active" data-mode="normal" data-index="0">排位</button>
+        <button class="tab" data-mode="solo" data-index="1">单刷</button>
+        <button class="tab" data-mode="team" data-index="2">团魂</button>
+    </div>
+    
+    <!-- 排位模式 - 左右布局 -->
+    <div id="normalMode" class="mode-content active">
+        <div class="rank-layout">
+            <div class="card">
+                <div class="card-title">基础参数</div>
+                <div class="grid-3">
+                    <div class="input-wrap"><label>起步充能</label><input type="number" id="n_start" step="0.01"></div>
+                    <div class="input-wrap"><label>氮气充能</label><input type="number" id="n_nitro" step="0.01"></div>
+                    <div class="input-wrap"><label>反制%</label><input type="number" id="n_counter" step="0.01"></div>
+                    <div class="input-wrap"><label>汇能%</label><input type="number" id="n_hui" step="0.01"></div>
+                    <div class="input-wrap"><label>先机%</label><input type="number" id="n_xian" step="0.01"></div>
+                    <div class="input-wrap"><label>上限</label><input type="number" id="n_max" value="100" step="0.01"></div>
+                </div>
+                <div class="checks">
+                    <label class="check"><input type="checkbox" id="n_spec">专精(+10)</label>
+                    <label class="check"><input type="checkbox" id="n_jj">拒绝溢出(+5%)</label>
+                </div>
+                <div class="input-wrap" style="margin-top:10px;"><label>能量效率%</label><input type="number" id="n_eff" step="0.01" value="0"></div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">排位赋能 & 氮气</div>
+                <div class="radio-group" id="n_empower">
+                    <label class="radio active"><input type="radio" name="emp" value="0" checked><span>无</span></label>
+                    <label class="radio"><input type="radio" name="emp" value="7"><span>花信风 (+7)</span></label>
+                    <label class="radio"><input type="radio" name="emp" value="4"><span>缺一不可 (0.8×5)</span></label>
+                    <label class="radio"><input type="radio" name="emp" value="6"><span>缺一不可 (1.2×5)</span></label>
+                    <label class="radio"><input type="radio" name="emp" value="10"><span>缺一不可 (2.0×5)</span></label>
+                </div>
+                <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+                    <div style="font-size:0.7rem;color:var(--p);font-weight:600;margin-bottom:8px;">氮气类型</div>
+                    <div class="nitro-select" id="n_nitroType">
+                        <div class="nitro-opt active" data-r="1"><div class="name">1×6/1×5</div><div class="ratio">100%</div><div class="val" id="n_v1">--</div></div>
+                        <div class="nitro-opt" data-r="0.5"><div class="name">2×2</div><div class="ratio">50%</div><div class="val" id="n_v2">--</div></div>
+                        <div class="nitro-opt" data-r="0.333"><div class="name">3×2</div><div class="ratio">33%</div><div class="val" id="n_v3">--</div></div>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-secondary" onclick="clearInputs()">清空</button>
+                    <button class="btn btn-primary" onclick="calcNormal()">计算</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card result" id="n_result">
+            <div class="result-grid">
+                <div class="result-item main"><div class="num" id="n_res">0</div><div class="label">需氮气数</div></div>
+                <div class="result-item"><div class="num" id="n_startE">0</div><div class="label">起步能量</div></div>
+                <div class="result-item"><div class="num" id="n_single">0</div><div class="label">单罐能量</div></div>
+                <div class="result-item"><div class="num" id="n_over">0</div><div class="label">溢出</div></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 单刷模式 -->
+    <div id="soloMode" class="mode-content">
+        <div class="card">
+            <div class="card-title">单刷参数</div>
+            <div class="grid-3">
+                <div class="input-wrap"><label>起步</label><input type="number" id="s_start" step="0.01"></div>
+                <div class="input-wrap"><label>氮气充能</label><input type="number" id="s_nitro" step="0.01"></div>
+                <div class="input-wrap"><label>先机%</label><input type="number" id="s_xian" step="0.01"></div>
+                <div class="input-wrap"><label>汇能%</label><input type="number" id="s_hui" step="0.01"></div>
+                <div class="input-wrap"><label>阈值</label><input type="number" id="s_thr" value="100" step="0.5"></div>
+                <div class="input-wrap"><label>返还能量</label><input type="number" id="s_ret" value="0" step="0.1"></div>
+            </div>
+            <div class="checks">
+                <label class="check"><input type="checkbox" id="s_spec">专精(+10)</label>
+                <label class="check"><input type="number" id="s_max" value="9" min="1" max="30" style="width:45px;border:none;background:transparent;font-size:0.85rem;">个大招</label>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">氮气类型</div>
+            <div class="nitro-select" id="s_nitroType">
+                <div class="nitro-opt active" data-r="1"><div class="name">1×6/1×5</div><div class="ratio">100%</div><div class="val" id="s_v1">--</div></div>
+                <div class="nitro-opt" data-r="0.5"><div class="name">2×2系列</div><div class="ratio">50%</div><div class="val" id="s_v2">--</div></div>
+                <div class="nitro-opt" data-r="0.333"><div class="name">3×2</div><div class="ratio">33%</div><div class="val" id="s_v3">--</div></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="clearInputs()">清空</button>
+                <button class="btn btn-primary" onclick="calcSolo()">计算</button>
+            </div>
+        </div>
+        
+        <div class="card result" id="s_result">
+            <div class="card-title" style="margin-bottom:8px;"><span>连续大招模拟</span><span id="s_total" style="font-size:0.7rem;color:#999;">总计 0 罐</span></div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead><tr><th>序号</th><th>需氮气</th><th>单罐</th><th>释放能量</th><th>溢出</th><th>返还后</th></tr></thead>
+                    <tbody id="s_table"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 团魂模式 -->
+    <div id="teamMode" class="mode-content">
+        <div class="card">
+            <div class="card-title">团魂参数</div>
+            <div class="grid-2">
+                <div class="input-wrap"><label>基础能量</label><input type="number" id="t_base" step="0.01"></div>
+                <div class="input-wrap"><label>团魂%</label><input type="number" id="t_tuan" step="0.01"></div>
+                <div class="input-wrap"><label>反制%</label><input type="number" id="t_counter" step="0.01"></div>
+                <div class="input-wrap"><label>充能效率%</label><input type="number" id="t_eff" step="0.01"></div>
+            </div>
+            <div class="checks">
+                <label class="check"><input type="checkbox" id="t_core">辅助核心(×1.3)</label>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="clearInputs()">清空</button>
+                <button class="btn btn-primary" onclick="calcTeam()">计算</button>
+            </div>
+        </div>
+        
+        <div class="card result" id="t_result">
+            <div style="text-align:center;padding:24px;background:linear-gradient(145deg, var(--bg), var(--p-light));border-radius:16px;">
+                <div style="font-size:2.2rem;font-weight:700;color:var(--p);" id="t_res">0</div>
+                <div style="font-size:0.75rem;color:#999;margin-top:4px;">辅助能量值</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<button class="history-btn" onclick="toggleHistory()">📋</button>
+<div class="overlay" id="overlay" onclick="toggleHistory()"></div>
+<div class="history-panel" id="historyPanel">
+    <div class="card-title">历史记录</div>
+    <div id="historyList" style="margin-top:12px;"><div style="text-align:center;color:#999;padding:20px;font-size:0.8rem;">暂无记录</div></div>
+    <button class="btn btn-secondary" style="margin-top:12px;width:100%;" onclick="clearHistory()">清空历史</button>
+</div>
+
+<script>
+const KEY = 'calc_v9';
+let mode = 'normal';
+
+function updateIndicator(el) {
+    const indicator = document.getElementById('indicator');
+    const tabs = el.parentElement;
+    const index = parseInt(el.dataset.index);
+    const tabWidth = el.offsetWidth;
+    const gap = 4;
+    indicator.style.width = tabWidth + 'px';
+    indicator.style.left = (index * (tabWidth + gap) + 4) + 'px';
+}
+
+updateIndicator(document.querySelector('.tab.active'));
+
+document.querySelectorAll('.tab').forEach(t => {
+    t.onclick = () => {
+        document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+        document.querySelectorAll('.mode-content').forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        updateIndicator(t);
+        mode = t.dataset.mode;
+        document.getElementById(mode + 'Mode').classList.add('active');
+    };
+});
+
+document.querySelectorAll('.nitro-select').forEach(g => {
+    g.querySelectorAll('.nitro-opt').forEach(opt => {
+        opt.onclick = () => {
+            g.querySelectorAll('.nitro-opt').forEach(x => x.classList.remove('active'));
+            opt.classList.add('active');
+        };
+    });
+});
+
+document.querySelectorAll('.radio-group').forEach(g => {
+    g.querySelectorAll('.radio').forEach(r => {
+        r.onclick = () => {
+            g.querySelectorAll('.radio').forEach(x => x.classList.remove('active'));
+            r.classList.add('active');
+            r.querySelector('input').checked = true;
+        };
+    });
+});
+
+function getVal(id) { return parseFloat(document.getElementById(id)?.value) || 0; }
+function getCheck(id) { return document.getElementById(id)?.checked || false; }
+
+function animateNumber(el, target, decimals=0) {
+    if(!el || target === '∞') { el.textContent = target || 0; return; }
+    const start = parseFloat(el.textContent) || 0;
+    const diff = target - start;
+    const duration = 400;
+    const startTime = performance.now();
+    
+    function update(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 3);
+        const current = start + diff * ease;
+        el.textContent = decimals === 0 ? Math.round(current) : current.toFixed(decimals);
+        if(progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+}
+
+function calcNormal() {
+    let start = getVal('n_start'), nitro = getVal('n_nitro'), counter = getVal('n_counter');
+    let hui = getVal('n_hui'), xian = getVal('n_xian'), max = getVal('n_max') || 100;
+    let spec = getCheck('n_spec'), jj = getCheck('n_jj'), eff = getVal('n_eff');
+    
+    let cm = 1 - counter/100, ef = 1 + (jj?0.05:0) + eff/100;
+    let xianV = xian * cm;
+    let emp = parseFloat(document.querySelector('input[name="emp"]:checked').value);
+    let empE = emp * cm;
+    
+    let tStart = start + xianV + empE;
+    let base = nitro * (1 + hui/100);
+    let singleFull = (base + (spec?10:0)) * cm * ef;
+    let ratio = parseFloat(document.querySelector('#n_nitroType .active').dataset.r);
+    let single = singleFull * ratio;
+    
+    let need = single <= 0 ? '∞' : (tStart >= max ? 0 : Math.ceil((max - tStart) / single));
+    let total = tStart + (need === '∞' || need === 0 ? 0 : need * single);
+    let over = Math.max(0, total - max);
+    
+    animateNumber(document.getElementById('n_res'), need, 0);
+    animateNumber(document.getElementById('n_startE'), tStart, 2);
+    animateNumber(document.getElementById('n_single'), single, 2);
+    animateNumber(document.getElementById('n_over'), over, 2);
+    
+    document.getElementById('n_v1').textContent = singleFull.toFixed(2);
+    document.getElementById('n_v2').textContent = (singleFull*0.5).toFixed(2);
+    document.getElementById('n_v3').textContent = (singleFull*0.333).toFixed(2);
+    document.getElementById('n_result').classList.add('show');
+    saveHistory('排位', `需${need}个氮气 溢出${over.toFixed(1)}`);
+}
+
+function calcSolo() {
+    let start = getVal('s_start'), nitro = getVal('s_nitro'), xian = getVal('s_xian');
+    let hui = getVal('s_hui'), spec = getCheck('s_spec'), thr = getVal('s_thr') || 100;
+    let maxU = parseInt(document.getElementById('s_max').value) || 9;
+    let ret = getVal('s_ret');
+    
+    let base = start + xian;
+    let singleFull = nitro * (1 + hui/100) + (spec?10:0);
+    let ratio = parseFloat(document.querySelector('#s_nitroType .active').dataset.r);
+    let single = singleFull * ratio;
+    
+    document.getElementById('s_v1').textContent = singleFull.toFixed(2);
+    document.getElementById('s_v2').textContent = (singleFull*0.5).toFixed(2);
+    document.getElementById('s_v3').textContent = (singleFull*0.333).toFixed(2);
+    
+    let html = '', total = 0, cur = base, stop = false;
+    for(let i=1; i<=maxU; i++) {
+        if(stop) { html += `<tr><td colspan="6" style="color:#999;">无法继续</td></tr>`; break; }
+        let need = 0, fin = cur, over = 0;
+        if(cur < thr) {
+            if(single <= 0) { need = '∞'; stop = true; }
+            else { need = Math.ceil((thr - cur) / single); fin = cur + need * single; total += need; }
+        }
+        over = fin - thr;
+        let next = Math.max(0, over + ret);
+        html += `<tr><td class="highlight">${i}</td><td class="highlight">${need}</td><td>${single.toFixed(2)}</td><td>${fin.toFixed(2)}</td><td>${over.toFixed(2)}</td><td>${next.toFixed(2)}</td></tr>`;
+        cur = next;
+        if(need === '∞') break;
+    }
+    document.getElementById('s_table').innerHTML = html;
+    document.getElementById('s_total').textContent = `总计 ${total} 罐 · 返还${ret>0?'+':''}${ret}`;
+    document.getElementById('s_result').classList.add('show');
+    saveHistory('单刷', `${maxU}大·共${total}罐·返${ret}`);
+}
+
+function calcTeam() {
+    let base = getVal('t_base'), tuan = getVal('t_tuan'), counter = getVal('t_counter');
+    let eff = getVal('t_eff'), core = getCheck('t_core');
+    
+    let r = base * (1 + tuan/100);
+    if(core) r *= 1.3;
+    r *= (1 - counter/100) * (1 + eff/100);
+    
+    animateNumber(document.getElementById('t_res'), r, 3);
+    document.getElementById('t_result').classList.add('show');
+    saveHistory('团魂', `能量${r.toFixed(2)}`);
+}
+
+function clearInputs() {
+    document.querySelectorAll('input[type="number"]').forEach(i => {
+        if(['n_max','s_thr','s_max'].includes(i.id)) return;
+        i.value = '';
+    });
+    document.querySelectorAll('input[type="checkbox"]').forEach(i => i.checked = false);
+    document.querySelectorAll('.result').forEach(r => r.classList.remove('show'));
+    document.getElementById('s_ret').value = '0';
+}
+
+function saveHistory(type, res) {
+    let h = JSON.parse(localStorage.getItem(KEY) || '[]');
+    h.unshift({t: new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}), type, res});
+    if(h.length > 10) h.pop();
+    localStorage.setItem(KEY, JSON.stringify(h));
+    renderHistory();
+}
+
+function renderHistory() {
+    let h = JSON.parse(localStorage.getItem(KEY) || '[]');
+    let el = document.getElementById('historyList');
+    if(!h.length) { 
+        el.innerHTML = '<div style="text-align:center;color:#999;padding:20px;font-size:0.8rem;">暂无记录</div>'; 
+        return; 
+    }
+    el.innerHTML = h.map((x, i) => 
+        `<div class="history-item" data-idx="${i}"><div style="color:#999;font-size:0.65rem;">${x.t} · ${x.type}</div><div style="color:var(--p);font-weight:600;margin-top:2px;">${x.res}</div></div>`
+    ).join('');
+    
+    // 绑定点击事件
+    el.querySelectorAll('.history-item').forEach(item => {
+        item.onclick = () => loadHistory(parseInt(item.dataset.idx));
+    });
+}
+
+function loadHistory(idx) {
+    let h = JSON.parse(localStorage.getItem(KEY) || '[]');
+    if(!h[idx]) return;
+    let item = h[idx];
+    
+    // 切换到对应模式
+    document.querySelectorAll('.tab').forEach(t => {
+        if(t.dataset.mode === (item.type === '排位' ? 'normal' : item.type === '单刷' ? 'solo' : 'team')) {
+            t.click();
+        }
+    });
+    
+    toggleHistory();
+}
+
+function clearHistory() { 
+    localStorage.removeItem(KEY); 
+    renderHistory(); 
+}
+
+function toggleHistory() { 
+    document.getElementById('historyPanel').classList.toggle('open'); 
+    document.getElementById('overlay').classList.toggle('show'); 
+}
+
+renderHistory();
+</script>
+</body>
+</html>
